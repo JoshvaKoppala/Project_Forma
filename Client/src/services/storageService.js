@@ -1,7 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 
 const TOKEN_KEY = 'user_token';
-const RECENT_QUERIES_LIMIT = 3;
+const RECENT_QUERIES_LIMIT = 50;
 const RECENT_QUERY_TITLE_LENGTH = 100;
 
 const getRecentQueriesKey = (username) =>

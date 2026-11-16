@@ -1,4 +1,4 @@
-const HOST = 'http://10.227.236.77';
+const HOST = 'http://192.168.1.11';
 const REALM = 'forma_realm';
 
 export const CONFIG = {
@@ -7,5 +7,6 @@ export const CONFIG = {
   SPRING_BOOT_URL: `${HOST}:8080/common-user-login/common/user/login/dashboard`,
   AI_AGENT_URL: `${HOST}:8080/common-ai-agent/add/context`,
   AI_AGENT_DIRECT_URL: `${HOST}:8080/common-ai-agent/ask`,
+  FILE_UPLOAD_URL: `${HOST}:8080/common-utility/file/upload`,
   CLIENT_ID: 'forma_client',
 };

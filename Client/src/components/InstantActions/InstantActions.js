@@ -71,7 +71,7 @@ function ActionTile({ iconName, iconColor, title, subtitle, onPress }) {
 }
 
 // ─── Exported component ───────────────────────────────────────────────────────
-export default function InstantActions({ actions = DEFAULT_ACTIONS }) {
+export default function InstantActions({ actions = DEFAULT_ACTIONS, onActionPress }) {
   return (
     <View style={styles.section}>
       {/* Section header */}
@@ -83,7 +83,11 @@ export default function InstantActions({ actions = DEFAULT_ACTIONS }) {
       {/* Tiles row */}
       <View style={styles.tilesRow}>
         {actions.map((action) => (
-          <ActionTile key={action.id} {...action} />
+          <ActionTile
+            key={action.id}
+            {...action}
+            onPress={() => onActionPress?.(action.id)}
+          />
         ))}
       </View>
     </View>

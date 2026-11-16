@@ -12,7 +12,6 @@
     },
     "android": {
       "adaptiveIcon": {
-        "usesCleartextTraffic": true,
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
@@ -24,7 +23,9 @@
     },
     "plugins": [
       "expo-secure-store",
-      "expo-web-browser"
+      "expo-web-browser",
+      "expo-status-bar",
+      "expo-font"
     ]
   }
 }

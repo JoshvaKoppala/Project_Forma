@@ -15,11 +15,15 @@ export const fileUploadService = {
       body: formData,
     });
 
-    const result = await response.text();
+    const resultText = await response.text();
     if (!response.ok) {
-      throw new Error(result || `File upload failed (Status: ${response.status})`);
+      throw new Error(resultText || `File upload failed (Status: ${response.status})`);
     }
 
-    return result;
+    try {
+      return JSON.parse(resultText);
+    } catch {
+      return { fileName: file.name };
+    }
   },
 };

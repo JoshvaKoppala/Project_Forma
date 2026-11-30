@@ -19,7 +19,7 @@ const SUGGESTIONS = [
   'Explain this in simple terms',
 ];
 
-export default function RagScreen({ useContext, onStartChat }) {
+export default function RagScreen({ useContext, onStartChat, onFileUploaded }) {
   const [selectedFile, setSelectedFile] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [uploadedFiles, setUploadedFiles] = useState([]);
@@ -44,9 +44,10 @@ export default function RagScreen({ useContext, onStartChat }) {
 
     setUploading(true);
     try {
-      await fileUploadService.upload(selectedFile);
+      const uploaded = await fileUploadService.upload(selectedFile);
+      onFileUploaded?.(uploaded);
       setUploadedFiles((files) => [
-        { name: selectedFile.name },
+        { name: uploaded.fileName || selectedFile.name, fileId: uploaded.fileId },
         ...files,
       ]);
       setSelectedFile(null);

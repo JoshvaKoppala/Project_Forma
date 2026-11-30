@@ -7,25 +7,52 @@ import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
+import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
 import org.springframework.stereotype.Service;
+
+import com.forma.microservice.commonaiagent.integration.aiagentfileingestion.AiAgentFileIngestionService;
 
 @Service
 public class AiAgentAddContextService {
 
     private final ChatClient chatClient;
     private final VectorStore vectorStore;
+    private final AiAgentFileIngestionService ingestionService;
 
-    public AiAgentAddContextService(ChatClient.Builder chatClientBuilder, VectorStore vectorStore) {
+    public AiAgentAddContextService(
+            ChatClient.Builder chatClientBuilder,
+            VectorStore vectorStore,
+            AiAgentFileIngestionService ingestionService) {
         this.chatClient = chatClientBuilder.build();
         this.vectorStore = vectorStore;
+        this.ingestionService = ingestionService;
     }
 
-    public String askWithContext(String userQuery) {
+    public String askWithContext(
+            String userQuery,
+            String fileId,
+            String userId) {
+
+        if (fileId != null && !fileId.isBlank()) {
+                ingestionService.ensureIngested(fileId, userId);
+        }
 
         // Perform similarity search in pgvector
+        FilterExpressionBuilder filterBuilder = new FilterExpressionBuilder();
+        org.springframework.ai.vectorstore.filter.FilterExpressionBuilder.Op filter;
+        if (fileId != null && !fileId.isBlank()) {
+            filter = userId == null || userId.isBlank()
+                    ? filterBuilder.eq("fileId", fileId)
+                    : filterBuilder.and(
+                            filterBuilder.eq("fileId", fileId),
+                            filterBuilder.eq("userId", userId));
+        } else {
+            filter = filterBuilder.eq("source", "default-rag");
+        }
         SearchRequest searchRequest = SearchRequest.builder()
                 .query(userQuery)
                 .topK(3)
+                .filterExpression(filter.build())
                 .build();
                 System.out.println("SerchRequest-----------> "+searchRequest);
 

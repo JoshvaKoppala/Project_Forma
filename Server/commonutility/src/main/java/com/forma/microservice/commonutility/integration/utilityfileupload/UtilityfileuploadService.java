@@ -2,6 +2,7 @@ package com.forma.microservice.commonutility.integration.utilityfileupload;
 
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+import java.util.Map;
 
 import com.forma.microservice.commonutility.utilitymodels.FormaFile;
 import com.forma.microservice.commonutility.utilityrepositories.UtilityfileRepository;
@@ -18,7 +19,7 @@ public class UtilityfileuploadService {
         this.utilityfileuploadeventpublisher = utilityfileuploadeventpublisher;
     }
 
-    public String fileUpload(MultipartFile file, String userId) {
+    public Map<String, String> fileUpload(MultipartFile file, String userId) {
 
         try {
             FormaFile formaFile = new FormaFile();
@@ -28,10 +29,12 @@ public class UtilityfileuploadService {
             formaFile.setFileData(file.getBytes());
             FormaFile savedFile = utilityfileRepository.save(formaFile);
             utilityfileuploadeventpublisher.publishFileUploadEvent(savedFile.getFileId(), savedFile.getFileName(), savedFile.getUserId());
-            return savedFile.getUserId()+ " : Users File uploaded successfully with file Id: "+ savedFile.getFileId();
+            return Map.of(
+                    "fileId", savedFile.getFileId(),
+                    "fileName", savedFile.getFileName());
 
         } catch (Exception e) {
-            return "File upload failed!";
+            return Map.of("error", "File upload failed!");
         }
     }
 

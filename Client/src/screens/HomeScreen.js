@@ -79,6 +79,7 @@ export default function HomeScreen({ data, onLogout }) {
   const [usePdfContext, setUsePdfContext] = useState(true);
   const [recentQueries, setRecentQueries] = useState([]);
   const [messages, setMessages] = useState([]);
+  const [activeFileId, setActiveFileId] = useState(null);
   const username = getDisplayName(data) === 'there' ? '' : getDisplayName(data);
   const displayName = getDisplayName(data);
 
@@ -117,7 +118,7 @@ export default function HomeScreen({ data, onLogout }) {
 
     try {
       const answer = usePdfContext
-        ? await aiAgentService.askWithContext(prompt)
+        ? await aiAgentService.askWithContext(prompt, activeFileId)
         : await aiAgentService.askDirectly(prompt);
       setChatInput((currentInput) => currentInput === prompt ? '' : currentInput);
       setMessages((currentMessages) => [
@@ -253,6 +254,7 @@ export default function HomeScreen({ data, onLogout }) {
           <RagScreen
             useContext={usePdfContext}
             onStartChat={handleStartContextChat}
+            onFileUploaded={(file) => setActiveFileId(file.fileId || null)}
           />
         ) : activeTab === 'history' ? (
           <HistoryScreen

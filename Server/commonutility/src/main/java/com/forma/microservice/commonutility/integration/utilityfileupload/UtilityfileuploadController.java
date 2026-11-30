@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/file")
@@ -22,7 +23,11 @@ public class UtilityfileuploadController {
     @PostMapping("/upload")
     public ResponseEntity<Object> fileUpload(@RequestParam("file") MultipartFile file, @AuthenticationPrincipal Jwt jwtToken) {
         String userId = jwtToken.getSubject();
-        return ResponseEntity.ok(utilityfileuploadService.fileUpload(file,userId));
+        Map<String, String> result = utilityfileuploadService.fileUpload(file, userId);
+        if (result.containsKey("error")) {
+            return ResponseEntity.badRequest().body(result);
+        }
+        return ResponseEntity.ok(result);
     }
 
 }

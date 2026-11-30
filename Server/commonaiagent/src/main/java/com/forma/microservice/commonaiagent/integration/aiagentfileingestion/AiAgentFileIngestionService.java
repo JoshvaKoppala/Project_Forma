@@ -1,7 +1,10 @@
 package com.forma.microservice.commonaiagent.integration.aiagentfileingestion;
 
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import org.springframework.ai.document.Document;
 import org.springframework.ai.reader.tika.TikaDocumentReader;
@@ -24,30 +27,31 @@ public class AiAgentFileIngestionService {
     }
 
     public void processAndStoreFile(String fileId, String fileName, String userId) {
-        try {
+        byte[] fileBytes = commonUtilityFeignClient.fetchFile(fileId);
+        ByteArrayResource resource = new ByteArrayResource(fileBytes);
 
-            byte[] fileBytes = commonUtilityFeignClient.fetchFile(fileId);
-            ByteArrayResource resource = new ByteArrayResource(fileBytes);
+        TikaDocumentReader tikaReader = new TikaDocumentReader(resource);
+        List<Document> rawDocuments = tikaReader.get();
 
-            TikaDocumentReader tikaReader = new TikaDocumentReader(resource);
-            List<Document> rawDocuments = tikaReader.get();
+        TokenTextSplitter textSplitter = TokenTextSplitter.builder().build();
+        List<Document> chunkedDocs = textSplitter.apply(rawDocuments);
 
-            TokenTextSplitter textSplitter = TokenTextSplitter.builder().build();
-            List<Document> chunkedDocs = textSplitter.apply(rawDocuments);
-            System.out.println("chunkedDocs" + chunkedDocs);
+        List<Document> finalDocs = new ArrayList<>();
+        for (int i = 0; i < chunkedDocs.size(); i++) {
+            Document doc = chunkedDocs.get(i);
+            String documentId = UUID.nameUUIDFromBytes(
+                    (fileId + "-" + i).getBytes(StandardCharsets.UTF_8)).toString();
+            Map<String, Object> metadata = userId == null || userId.isBlank()
+                    ? Map.of("fileId", fileId, "fileName", fileName, "source", "uploaded")
+                    : Map.of("fileId", fileId, "fileName", fileName, "userId", userId, "source", "uploaded");
 
-            List<Document> finalDocs = chunkedDocs.stream().map(
-                    doc -> new Document(doc.getId(), doc.getText(), Map.of("fileId", fileId, "fileName", fileName)))
-                    .toList();
-            System.out.println("finalDocs" + finalDocs);
-
-            vectorStore.add(finalDocs);
-            System.out.println("Successfully ingested and vectorized file: " + fileName);
-
-        } catch (Exception e) {
-            System.err.println("Failed to process file ingestion for fileId " + fileId + ": " + e.getMessage());
+            finalDocs.add(new Document(documentId, doc.getText(), metadata));
         }
 
+        vectorStore.add(finalDocs);
     }
 
+    public void ensureIngested(String fileId, String userId) {
+        processAndStoreFile(fileId, "uploaded-document", userId);
+    }
 }

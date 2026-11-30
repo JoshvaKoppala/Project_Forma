@@ -1,12 +1,15 @@
 import { CONFIG } from '../config/config';
+import { storageService } from './storageService';
 
-const postQuery = async (url, query) => {
+const postQuery = async (url, query, fileId) => {
+  const token = await storageService.getToken();
   const response = await fetch(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
-    body: JSON.stringify({ query }),
+    body: JSON.stringify(fileId ? { query, fileId } : { query }),
   });
 
   const answer = await response.text();
@@ -19,6 +22,7 @@ const postQuery = async (url, query) => {
 };
 
 export const aiAgentService = {
-  askWithContext: (query) => postQuery(CONFIG.AI_AGENT_URL, query),
+  askWithContext: (query, fileId) =>
+    postQuery(CONFIG.AI_AGENT_URL, query, fileId),
   askDirectly: (query) => postQuery(CONFIG.AI_AGENT_DIRECT_URL, query),
 };

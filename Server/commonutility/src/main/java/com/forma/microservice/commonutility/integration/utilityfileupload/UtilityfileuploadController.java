@@ -1,6 +1,8 @@
 package com.forma.microservice.commonutility.integration.utilityfileupload;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -18,8 +20,9 @@ public class UtilityfileuploadController {
     }
 
     @PostMapping("/upload")
-    public ResponseEntity<Object> fileUpload(@RequestParam("file") MultipartFile file) {
-        return ResponseEntity.ok(utilityfileuploadService.fileUpload(file));
+    public ResponseEntity<Object> fileUpload(@RequestParam("file") MultipartFile file, @AuthenticationPrincipal Jwt jwtToken) {
+        String userId = jwtToken.getSubject();
+        return ResponseEntity.ok(utilityfileuploadService.fileUpload(file,userId));
     }
 
 }

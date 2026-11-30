@@ -1,4 +1,5 @@
 package com.forma.microservice.commonaiagent.integration.aiagentfileingestion;
+
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
@@ -20,7 +21,7 @@ public class AiAgentFileIngestionConsumer {
     public void consume(String jsonPayload) {
         try {
             FileUploadEvent event = objectMapper.readValue(jsonPayload, FileUploadEvent.class);
-            ingestionService.processAndStoreFile(event.fileId(), event.fileName());
+            ingestionService.processAndStoreFile(event.fileId(), event.fileName(), event.userId());
         } catch (Exception e) {
             throw new RuntimeException("Failed to process Kafka message payload", e);
         }

@@ -23,7 +23,7 @@ public class AiAgentFileIngestionService {
         this.commonUtilityFeignClient = commonUtilityFeignClient;
     }
 
-    public void processAndStoreFile(String fileId, String fileName) {
+    public void processAndStoreFile(String fileId, String fileName, String userId) {
         try {
 
             byte[] fileBytes = commonUtilityFeignClient.fetchFile(fileId);

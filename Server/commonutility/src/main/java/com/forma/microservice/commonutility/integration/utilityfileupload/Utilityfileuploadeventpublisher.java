@@ -15,11 +15,11 @@ public class Utilityfileuploadeventpublisher {
         this.kafkaTemplate = kafkaTemplate;
     }
 
-    public void publishFileUploadEvent(String fileId, String fileName) {
-        FileUploadEvent uploadEvent = new FileUploadEvent(fileId, fileName);
+    public void publishFileUploadEvent(String fileId, String fileName, String userId) {
+        FileUploadEvent uploadEvent = new FileUploadEvent(fileId, fileName, userId);
 
         kafkaTemplate.send(TOPIC,uploadEvent);
-        System.out.println("Published Kafka event for fileId: " + fileId + " to topic: " + TOPIC);
+        System.out.println("Published Kafka event of the user: "+ userId + " for file fileId: " + fileId + " to topic: " + TOPIC);
 
     }
 }

@@ -26,7 +26,7 @@ public class UtilityFileFetchController {
         FormaFile file = utilityFileFetchService.getFile(fileIdString);
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(file.getFileType()))
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + file.getFileName() + "\"")
-                .body(file.getFileDate());
+                .body(file.getFileData());
     }
 
 }

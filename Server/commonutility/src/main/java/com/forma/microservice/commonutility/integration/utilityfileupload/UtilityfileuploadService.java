@@ -18,16 +18,17 @@ public class UtilityfileuploadService {
         this.utilityfileuploadeventpublisher = utilityfileuploadeventpublisher;
     }
 
-    public String fileUpload(MultipartFile file) {
+    public String fileUpload(MultipartFile file, String userId) {
 
         try {
             FormaFile formaFile = new FormaFile();
+            formaFile.setUserId(userId);
             formaFile.setFileName(file.getOriginalFilename());
             formaFile.setFileType(file.getContentType());
-            formaFile.setFileDate(file.getBytes());
+            formaFile.setFileData(file.getBytes());
             FormaFile savedFile = utilityfileRepository.save(formaFile);
-            utilityfileuploadeventpublisher.publishFileUploadEvent(savedFile.getFileId(), savedFile.getFileName());
-            return "File uploaded successfully"+ savedFile.getFileId();
+            utilityfileuploadeventpublisher.publishFileUploadEvent(savedFile.getFileId(), savedFile.getFileName(), savedFile.getUserId());
+            return savedFile.getUserId()+ " : Users File uploaded successfully with file Id: "+ savedFile.getFileId();
 
         } catch (Exception e) {
             return "File upload failed!";

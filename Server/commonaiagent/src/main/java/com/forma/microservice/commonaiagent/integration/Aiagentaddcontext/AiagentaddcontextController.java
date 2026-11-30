@@ -18,6 +18,11 @@ public class AiAgentAddContextController {
         return commonaiagentService.askWithContext(query.getQuery());
     }
 
+    @PostMapping("/add/user/context")
+    public String askUserContext(@RequestBody QueryDto query) {
+        return commonaiagentService.askWithContext(query.getQuery());
+    }
+
     @PostMapping("/ask")
     public String askDirectly(@RequestBody QueryDto query) {
         return commonaiagentService.askDirectly(query.getQuery());

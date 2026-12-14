@@ -1,32 +1,26 @@
 import React, { useState } from 'react';
 
 import {
-
-  StyleSheet,
-
-  Text,
-
-  View,
-
-  TextInput,
-
-  TouchableOpacity,
-
   ActivityIndicator,
-
   Alert,
-
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  TextInput,
+  TouchableOpacity,
 } from 'react-native';
-
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { MaterialIcons } from '@expo/vector-icons';
 import * as WebBrowser from 'expo-web-browser';
-
 import * as AuthSession from 'expo-auth-session';
-
 import { CONFIG } from '../config/config';
-
 import { authService } from '../services/authService';
-
 import { storageService } from '../services/storageService';
+import { clientLogger } from '../services/clientLogger';
+import { colors, spacing } from '../theme';
 
 
 
@@ -47,8 +41,13 @@ export default function LoginScreen({ onLoginSuccess }) {
   // 1. Password Login Handler
 
   const handlePasswordLogin = async () => {
+    const startedAt = Date.now();
 
     if (!username.trim() || !password.trim()) {
+      clientLogger.warn('auth.password.validation_failed', {
+        usernameProvided: Boolean(username.trim()),
+        passwordProvided: Boolean(password.trim()),
+      });
 
       Alert.alert('Validation Error', 'Please enter both username and password.');
 
@@ -59,6 +58,7 @@ export default function LoginScreen({ onLoginSuccess }) {
 
 
     setLoading(true);
+    clientLogger.info('auth.password.flow.started');
 
     try {
 
@@ -66,23 +66,20 @@ export default function LoginScreen({ onLoginSuccess }) {
 
       const token = await authService.loginWithPassword(username, password);
 
-      console.log("toke : "+token)
-
-      // Step B: Save token securely via storageService
-
       await storageService.saveToken(token);
-
-      // Step C: Fetch dashboard data from Spring Boot
 
       const dashboard = await authService.fetchDashboard(token);
 
-      // Step D: Notify App.js
-
       onLoginSuccess(dashboard);
+      clientLogger.info('auth.password.flow.succeeded', {
+        durationMs: Date.now() - startedAt,
+      });
 
     } catch (error) {
 
-      console.error('Login error:', error);
+      clientLogger.error('auth.password.flow.failed', error, {
+        durationMs: Date.now() - startedAt,
+      });
 
       Alert.alert('Login Failed', error.message);
 
@@ -99,6 +96,8 @@ export default function LoginScreen({ onLoginSuccess }) {
   // 2. Social Login Handler (Google / GitHub)
 
   const handleSocialLogin = async (provider) => {
+    const startedAt = Date.now();
+    clientLogger.info('auth.social.flow.started', { provider });
 
     try {
 
@@ -127,21 +126,18 @@ export default function LoginScreen({ onLoginSuccess }) {
 
 
       const result = await WebBrowser.openAuthSessionAsync(authUrl, redirectUri);
+      clientLogger.info('auth.social.browser.completed', {
+        provider,
+        resultType: result.type,
+      });
 
 
 
       if (result.type === 'success' && result.url) {
 
-        console.log('Redirected back with URL:', result.url);
-
-
-
         // IGNORE empty redirect bursts that don't contain a code or error
-
         if (!result.url.includes('code=') && !result.url.includes('error=')) {
-
-          console.log('Ignoring intermediate empty redirect event...');
-
+          clientLogger.warn('auth.social.callback.incomplete', { provider });
           return;
 
         }
@@ -169,34 +165,30 @@ export default function LoginScreen({ onLoginSuccess }) {
 
 
         if (!code) {
-
-          console.log('User dismissed or cancelled login.');
-
+          clientLogger.warn('auth.social.callback.missing_code', { provider });
           return;
-
         }
-
-
-
-        console.log('Extracted Code successfully:', code);
-
-
 
         // Proceed with your token exchange...
 
         try {
 
           const token = await authService.exchangeSocialCode(code, redirectUri);
-
           await storageService.saveToken(token);
-
           const dashboard = await authService.fetchDashboard(token);
 
           onLoginSuccess(dashboard);
+          clientLogger.info('auth.social.flow.succeeded', {
+            provider,
+            durationMs: Date.now() - startedAt,
+          });
 
         } catch (exchangeError) {
 
-          console.error('Token Exchange / Dashboard fetch failed:', exchangeError);
+          clientLogger.error('auth.social.flow.failed', exchangeError, {
+            provider,
+            durationMs: Date.now() - startedAt,
+          });
 
           Alert.alert('Login Failed', exchangeError.message || 'Failed to exchange token with server.');
 
@@ -206,7 +198,10 @@ export default function LoginScreen({ onLoginSuccess }) {
 
     } catch (error) {
 
-      console.error('Social Login error:', error);
+      clientLogger.error('auth.social.flow.failed', error, {
+        provider,
+        durationMs: Date.now() - startedAt,
+      });
 
       Alert.alert('Social Login Failed', error.message);
 
@@ -221,232 +216,161 @@ export default function LoginScreen({ onLoginSuccess }) {
 
 
   return (
-
-    <View style={styles.container}>
-
-      <View style={styles.card}>
-
-        <Text style={styles.title}>Forma</Text>
-
-        <Text style={styles.subtitle}>Sign in to your account</Text>
-
-
-
-        <TextInput
-
-          style={styles.input}
-
-          placeholder="Username"
-
-          placeholderTextColor="#888"
-
-          value={username}
-
-          onChangeText={setUsername}
-
-          autoCapitalize="none"
-
-          editable={!loading}
-
-        />
-
-
-
-        <TextInput
-
-          style={styles.input}
-
-          placeholder="Password"
-
-          placeholderTextColor="#888"
-
-          value={password}
-
-          onChangeText={setPassword}
-
-          secureTextEntry
-
-          autoCapitalize="none"
-
-          editable={!loading}
-
-        />
-
-
-
-        <TouchableOpacity
-
-          style={[styles.button, loading && styles.buttonDisabled]}
-
-          onPress={handlePasswordLogin}
-
-          disabled={loading}
-
+    <SafeAreaView style={styles.safeArea}>
+      <KeyboardAvoidingView
+        style={styles.keyboardAvoidingView}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView
+          contentContainerStyle={styles.container}
+          keyboardShouldPersistTaps="handled"
         >
-
-          {loading ? (
-
-            <ActivityIndicator color="#fff" />
-
-          ) : (
-
-            <Text style={styles.buttonText}>Log In</Text>
-
-          )}
-
-        </TouchableOpacity>
+          <View style={styles.card}>
+            <View style={styles.brandMark}>
+              <MaterialIcons name="auto-awesome" size={24} color={colors.onPrimary} />
+            </View>
+            <Text style={styles.title}>Forma</Text>
+            <Text style={styles.subtitle}>Sign in to continue</Text>
 
 
 
-        {/* Divider */}
+            <TextInput
+              style={styles.input}
+              placeholder="Username"
+              placeholderTextColor={colors.outline}
+              value={username}
+              onChangeText={setUsername}
+              autoCapitalize="none"
+              autoCorrect={false}
+              accessibilityLabel="Username"
+              editable={!loading}
+            />
+            <TextInput
+              style={styles.input}
+              placeholder="Password"
+              placeholderTextColor={colors.outline}
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+              autoCapitalize="none"
+              accessibilityLabel="Password"
+              returnKeyType="go"
+              onSubmitEditing={handlePasswordLogin}
+              editable={!loading}
+            />
+            <TouchableOpacity
+              style={[
+                styles.button,
+                (loading || !username.trim() || !password.trim()) && styles.buttonDisabled,
+              ]}
+              onPress={handlePasswordLogin}
+              disabled={loading || !username.trim() || !password.trim()}
+              accessibilityRole="button"
+            >
+              {loading ? (
+                <ActivityIndicator color={colors.onPrimary} />
+              ) : (
+                <Text style={styles.buttonText}>Log In</Text>
+              )}
+            </TouchableOpacity>
 
-        <View style={styles.dividerContainer}>
+            <View style={styles.dividerContainer}>
+              <View style={styles.dividerLine} />
+              <Text style={styles.dividerText}>OR</Text>
+              <View style={styles.dividerLine} />
+            </View>
 
-          <View style={styles.dividerLine} />
+            <TouchableOpacity
+              style={[styles.socialButton, styles.googleButton, loading && styles.buttonDisabled]}
+              onPress={() => handleSocialLogin('Google')}
+              disabled={loading}
+              accessibilityRole="button"
+            >
+              <Text style={styles.googleButtonText}>Sign in with Google</Text>
+            </TouchableOpacity>
 
-          <Text style={styles.dividerText}>OR</Text>
+            <TouchableOpacity
+              style={[styles.socialButton, styles.githubButton, loading && styles.buttonDisabled]}
+              onPress={() => handleSocialLogin('GitHub')}
+              disabled={loading}
+              accessibilityRole="button"
+            >
+              <Text style={styles.githubButtonText}>Sign in with GitHub</Text>
+            </TouchableOpacity>
 
-          <View style={styles.dividerLine} />
-
-        </View>
-
-
-
-        {/* Google */}
-
-        <TouchableOpacity
-
-          style={[styles.socialButton, styles.googleButton]}
-
-          onPress={() => handleSocialLogin('Google')}
-
-          disabled={loading}
-
-        >
-
-          <Text style={styles.googleButtonText}>Sign in with Google</Text>
-
-        </TouchableOpacity>
-
-
-
-        {/* GitHub */}
-
-        <TouchableOpacity
-
-          style={[styles.socialButton, styles.githubButton]}
-
-          onPress={() => handleSocialLogin('GitHub')}
-
-          disabled={loading}
-
-        >
-
-          <Text style={styles.githubButtonText}>Sign in with GitHub</Text>
-
-        </TouchableOpacity>
-
-      </View>
-
-    </View>
-
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
-
 }
 
-
-
 const styles = StyleSheet.create({
-
-  container: {
-
+  safeArea: {
     flex: 1,
-
-    backgroundColor: '#f5f5f5',
-
+    backgroundColor: colors.background,
+  },
+  keyboardAvoidingView: {
+    flex: 1,
+  },
+  container: {
+    flexGrow: 1,
     justifyContent: 'center',
-
     alignItems: 'center',
-
-    padding: 20,
-
+    padding: spacing.gutter,
   },
-
   card: {
-
     width: '100%',
-
     maxWidth: 400,
-
-    backgroundColor: '#fff',
-
-    borderRadius: 12,
-
-    padding: 24,
-
-    shadowColor: '#000',
-
-    shadowOpacity: 0.1,
-
-    shadowRadius: 10,
-
+    backgroundColor: colors.surfaceContainerLowest,
+    borderRadius: 24,
+    padding: spacing.xl,
+    alignItems: 'center',
+    shadowColor: '#0f172a',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 24,
     elevation: 3,
-
   },
-
+  brandMark: {
+    width: 56,
+    height: 56,
+    borderRadius: 18,
+    marginBottom: spacing.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primary,
+  },
   title: {
-
-    fontSize: 28,
-
-    fontWeight: 'bold',
-
-    color: '#333',
-
-    textAlign: 'center',
-
-    marginBottom: 8,
-
+    fontSize: 30,
+    fontWeight: '800',
+    color: colors.onSurface,
+    letterSpacing: -0.5,
   },
-
   subtitle: {
-
     fontSize: 14,
-
-    color: '#666',
-
+    color: colors.onSurfaceVariant,
     textAlign: 'center',
-
-    marginBottom: 24,
-
+    marginTop: spacing.xs,
+    marginBottom: spacing.lg,
   },
-
   input: {
-
-    height: 50,
-
+    width: '100%',
+    height: 52,
     borderWidth: 1,
-
-    borderColor: '#ddd',
-
-    borderRadius: 8,
-
+    borderColor: colors.outlineVariant,
+    borderRadius: 12,
     paddingHorizontal: 16,
-
     fontSize: 16,
-
     marginBottom: 16,
-
-    backgroundColor: '#fafafa',
-
+    color: colors.onSurface,
+    backgroundColor: colors.background,
   },
-
   button: {
-
+    width: '100%',
     height: 50,
-
-    backgroundColor: '#007AFF',
-
-    borderRadius: 8,
+    backgroundColor: colors.primary,
+    borderRadius: 12,
 
     justifyContent: 'center',
 
@@ -457,14 +381,12 @@ const styles = StyleSheet.create({
   },
 
   buttonDisabled: {
-
-    backgroundColor: '#7fbbf8',
-
+    opacity: 0.55,
   },
 
   buttonText: {
 
-    color: '#fff',
+    color: colors.onPrimary,
 
     fontSize: 16,
 
@@ -488,7 +410,7 @@ const styles = StyleSheet.create({
 
     height: 1,
 
-    backgroundColor: '#e0e0e0',
+    backgroundColor: colors.outlineVariant,
 
   },
 
@@ -496,17 +418,16 @@ const styles = StyleSheet.create({
 
     marginHorizontal: 10,
 
-    color: '#888',
+    color: colors.outline,
 
     fontSize: 14,
 
   },
 
   socialButton: {
-
+    width: '100%',
     height: 48,
-
-    borderRadius: 8,
+    borderRadius: 12,
 
     justifyContent: 'center',
 
@@ -519,16 +440,14 @@ const styles = StyleSheet.create({
   },
 
   googleButton: {
-
-    backgroundColor: '#fff',
-
-    borderColor: '#dadce0',
+    backgroundColor: colors.surfaceContainerLowest,
+    borderColor: colors.outlineVariant,
 
   },
 
   googleButtonText: {
 
-    color: '#3c4043',
+    color: colors.onSurface,
 
     fontSize: 15,
 
@@ -538,15 +457,14 @@ const styles = StyleSheet.create({
 
   githubButton: {
 
-    backgroundColor: '#24292e',
-
-    borderColor: '#24292e',
+    backgroundColor: colors.onSurface,
+    borderColor: colors.onSurface,
 
   },
 
   githubButtonText: {
 
-    color: '#fff',
+    color: colors.onPrimary,
 
     fontSize: 15,
 

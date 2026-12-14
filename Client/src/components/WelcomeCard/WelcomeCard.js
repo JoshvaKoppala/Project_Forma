@@ -14,7 +14,7 @@
  *
  * Props:
  *  - userName       (string)   – shown in "Welcome back, <name>"
- *  - onDailyAction  (function) – tapping the action button
+ *  - onPrimaryAction  (function) – tapping the primary action
  */
 
 import React from 'react';
@@ -22,28 +22,23 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { colors } from '../../theme';
 
-// ─── Model version badge ───────────────────────────────────────────────────────
-// Figma: bg #EFF4FF, border-radius 9999, padding 4px 10px, gap 6px
-// Dot: 7.77×8, bg #006947
-// Text: 11px / 600 / #006947, letter-spacing 0.275
-function ModelBadge() {
+// ─── Assistant badge ──────────────────────────────────────────────────────────
+function AssistantBadge() {
   return (
-    <View style={styles.modelBadge}>
-      <View style={styles.modelDot} />
-      <Text style={styles.modelBadgeText}>
-        Model v1.0{'  '}•{'  '}speed 1 terahertz, memory 1 zettabyte
-      </Text>
+    <View style={styles.assistantBadge}>
+      <MaterialIcons name="auto-awesome" size={13} color={colors.primary} />
+      <Text style={styles.assistantBadgeText}>FORMA AI ASSISTANT</Text>
     </View>
   );
 }
 
-// ─── "What did JOSHVA do today?" action button ───────────────────────────────
+// ─── Primary chat action ──────────────────────────────────────────────────────
 // Figma: flex-row, justify space-between, padding 12px, bg #EFF4FF, border-radius 12
 // Icon box: 32×32, bg #D9E2FF, border-radius 8
 // Icon: psychology, color #0056C6 (14.26×15)
 // Text: 14px / 600 / #0B1C30
 // Arrow: arrow_forward, color #0056C6 (13.33×13.33)
-function DailyActionButton({ onPress }) {
+function PrimaryActionButton({ onPress }) {
   return (
     <TouchableOpacity style={styles.actionBtn} onPress={onPress} activeOpacity={0.85}>
       {/* Left: icon box + label */}
@@ -51,7 +46,7 @@ function DailyActionButton({ onPress }) {
         <View style={styles.actionIconBox}>
           <MaterialIcons name="psychology" size={15} color={colors.primary} />
         </View>
-        <Text style={styles.actionLabel}>What did JOSHVA do today?</Text>
+        <Text style={styles.actionLabel}>Ask a question</Text>
       </View>
 
       {/* Right: forward arrow */}
@@ -61,7 +56,7 @@ function DailyActionButton({ onPress }) {
 }
 
 // ─── Exported component ───────────────────────────────────────────────────────
-export default function WelcomeCard({ userName = 'Alex', onDailyAction }) {
+export default function WelcomeCard({ userName = 'Alex', onPrimaryAction }) {
   return (
     // isolation: isolate + overflow hidden to contain the absolute glow blob
     <View style={styles.card}>
@@ -70,22 +65,22 @@ export default function WelcomeCard({ userName = 'Alex', onDailyAction }) {
 
       {/* Inner content (z-index 1 over glow) */}
       <View style={styles.content}>
-        {/* Row 0: model badge */}
-        <ModelBadge />
+        {/* Row 0: assistant badge */}
+        <AssistantBadge />
 
         {/* Row 1: heading + subtitle (margin top 4px, gap 3.125px) */}
         <View style={styles.headingBlock}>
           <Text style={styles.heading}>Welcome back, {userName}</Text>
           <View style={styles.subtitleMargin}>
             <Text style={styles.subtitle}>
-              Ask anything about JOSHVA — your intelligent, smart and funny companion.
+              Get help with questions and the documents you add to Forma.
             </Text>
           </View>
         </View>
 
         {/* Row 2: action button (margin top 8px) */}
         <View style={styles.actionMargin}>
-          <DailyActionButton onPress={onDailyAction} />
+          <PrimaryActionButton onPress={onPrimaryAction} />
         </View>
       </View>
     </View>
@@ -127,7 +122,7 @@ const styles = StyleSheet.create({
   },
 
   // Model badge ────────────────────────────────────────
-  modelBadge: {
+  assistantBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
@@ -137,18 +132,12 @@ const styles = StyleSheet.create({
     borderRadius: 9999,
     backgroundColor: colors.surfaceContainerLow,  // #EFF4FF
   },
-  modelDot: {
-    width: 8,                    // Figma: 7.77×8 ≈ 8×8
-    height: 8,
-    borderRadius: 9999,
-    backgroundColor: colors.tertiary,  // #006947
-  },
-  modelBadgeText: {
+  assistantBadgeText: {
     fontFamily: 'Plus Jakarta Sans',
     fontSize: 11,
     lineHeight: 14,
     fontWeight: '600',
-    color: colors.tertiary,      // #006947
+    color: colors.primary,
     letterSpacing: 0.275,
   },
 

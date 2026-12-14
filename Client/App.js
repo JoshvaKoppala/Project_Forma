@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { StyleSheet, View, ActivityIndicator } from 'react-native';
+import { Alert, StyleSheet, View, ActivityIndicator } from 'react-native';
 import { storageService } from './src/services/storageService';
 import { authService } from './src/services/authService';
+import { clientLogger } from './src/services/clientLogger';
 import LoginScreen from './src/screens/LoginScreen';
 import DashboardScreen from './src/screens/DashboardScreen';
 
@@ -12,18 +13,37 @@ export default function App() {
   // 1. App Startup: Check for saved token (Silent Login)
   useEffect(() => {
     const checkSavedSession = async () => {
+      const startedAt = Date.now();
+      clientLogger.info('session.restore.started');
       try {
         const token = await storageService.getToken();
         if (token) {
-          console.log('Saved token found in Keychain! Fetching dashboard...');
+          clientLogger.info('session.restore.token_found');
           const data = await authService.fetchDashboard(token);
           setDashboardData(data);
+          clientLogger.info('session.restore.succeeded', {
+            durationMs: Date.now() - startedAt,
+          });
+        } else {
+          clientLogger.info('session.restore.no_saved_token');
         }
       } catch (error) {
-        console.log('Session expired or invalid:', error.message);
-        await storageService.removeToken();
+        clientLogger.error('session.restore.failed', error, {
+          durationMs: Date.now() - startedAt,
+        });
+        if (error.status === 401) {
+          await storageService.removeToken();
+          clientLogger.warn('session.restore.token_removed', { reason: 'unauthorized' });
+        } else {
+          clientLogger.warn('session.restore.token_preserved', {
+            reason: 'non_authentication_failure',
+          });
+        }
       } finally {
         setLoading(false);
+        clientLogger.info('app.startup.ready', {
+          durationMs: Date.now() - startedAt,
+        });
       }
     };
 
@@ -32,8 +52,18 @@ export default function App() {
 
   // 2. Logout Handler
   const handleLogout = async () => {
-    await storageService.removeToken();
-    setDashboardData(null);
+    clientLogger.info('session.logout.started');
+    try {
+      await storageService.removeToken();
+      setDashboardData(null);
+      clientLogger.info('session.logout.succeeded');
+    } catch (error) {
+      clientLogger.error('session.logout.failed', error);
+      Alert.alert(
+        'Unable to log out',
+        'Your session could not be cleared from this device. Please try again.',
+      );
+    }
   };
 
   // 3. Show Loading Spinner on initial launch check

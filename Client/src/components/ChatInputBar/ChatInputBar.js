@@ -42,7 +42,8 @@ export default function ChatInputBar({
   onSend,
   useContext,
   onToggleContext,
-  placeholder = 'Ask JOSHVA anything...',
+  isSending = false,
+  placeholder = 'Ask Forma anything...',
 }) {
   return (
     // Figma: padding 6px 12px top, gap 4px between input row and nav
@@ -64,15 +65,21 @@ export default function ChatInputBar({
           selectionColor={colors.primary}
           returnKeyType="send"
           onSubmitEditing={onSend}
+          editable={!isSending}
           multiline={false}
           underlineColorAndroid="transparent"
         />
 
         {/* Toggle whether the request uses PDF context */}
         <TouchableOpacity
-          style={[styles.contextToggle, useContext && styles.contextToggleActive]}
+          style={[
+            styles.contextToggle,
+            useContext && styles.contextToggleActive,
+            isSending && styles.contextToggleDisabled,
+          ]}
           onPress={onToggleContext}
-          accessibilityLabel={useContext ? 'PDF context on' : 'PDF context off'}
+          disabled={isSending}
+          accessibilityLabel={useContext ? 'Context mode on' : 'Context mode off'}
           accessibilityRole="switch"
           accessibilityState={{ checked: useContext }}
           activeOpacity={0.8}
@@ -83,19 +90,25 @@ export default function ChatInputBar({
             color={useContext ? colors.primary : colors.onSurfaceVariant}
           />
           <Text style={[styles.contextToggleText, useContext && styles.contextToggleTextActive]}>
-            PDF
+            Context
           </Text>
         </TouchableOpacity>
 
         {/* Send button: 36×36, bg #0056C6, border-radius 9999 */}
         <TouchableOpacity
-          style={styles.sendBtn}
+          style={[styles.sendBtn, (isSending || !value.trim()) && styles.sendBtnDisabled]}
           onPress={onSend}
-          accessibilityLabel="Send prompt"
+          disabled={isSending || !value.trim()}
+          accessibilityRole="button"
+          accessibilityLabel={isSending ? 'Waiting for a response' : 'Send prompt'}
+          accessibilityState={{ disabled: isSending || !value.trim() }}
           activeOpacity={0.85}
         >
-          {/* Icon: arrow_upward, white, 12px */}
-          <MaterialIcons name="arrow-upward" size={18} color={colors.onPrimary} />
+          {isSending ? (
+            <MaterialIcons name="more-horiz" size={20} color={colors.onPrimary} />
+          ) : (
+            <MaterialIcons name="arrow-upward" size={18} color={colors.onPrimary} />
+          )}
         </TouchableOpacity>
       </View>
     </View>
@@ -149,7 +162,7 @@ const styles = StyleSheet.create({
 
   // PDF context toggle ─────────────────────────────────
   contextToggle: {
-    minWidth: 54,
+    minWidth: 74,
     height: 36,
     borderRadius: 9999,
     flexDirection: 'row',
@@ -161,6 +174,9 @@ const styles = StyleSheet.create({
   },
   contextToggleActive: {
     backgroundColor: '#EAF1FF',
+  },
+  contextToggleDisabled: {
+    opacity: 0.5,
   },
   contextToggleText: {
     color: colors.onSurfaceVariant,
@@ -184,5 +200,8 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.05,
     shadowRadius: 2,
     elevation: 1,
+  },
+  sendBtnDisabled: {
+    opacity: 0.45,
   },
 });

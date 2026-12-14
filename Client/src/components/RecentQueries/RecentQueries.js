@@ -29,7 +29,11 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { colors } from '../../theme';
 
 function formatTimestamp(createdAt) {
-  const elapsedMinutes = Math.floor((Date.now() - new Date(createdAt).getTime()) / 60000);
+  const date = new Date(createdAt);
+  const timestamp = date.getTime();
+  if (!Number.isFinite(timestamp)) return 'Date unavailable';
+
+  const elapsedMinutes = Math.floor((Date.now() - timestamp) / 60000);
 
   if (elapsedMinutes < 1) return 'Just now';
   if (elapsedMinutes < 60) return `${elapsedMinutes}m ago`;
@@ -38,7 +42,7 @@ function formatTimestamp(createdAt) {
   if (elapsedHours < 24) return `${elapsedHours}h ago`;
   if (elapsedHours < 48) return 'Yesterday';
 
-  return new Date(createdAt).toLocaleDateString();
+  return `${date.getMonth() + 1}/${date.getDate()}/${date.getFullYear()}`;
 }
 
 // ─── Single row ───────────────────────────────────────────────────────────────

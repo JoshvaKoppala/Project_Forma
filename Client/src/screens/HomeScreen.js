@@ -10,12 +10,12 @@
  * Component tree:
  *
  *  <SafeAreaView>                  ← handles notch / status-bar insets
- *    <AppHeader />                 ← top bar (JOSHVA AI + online badge + avatar)
+ *    <AppHeader />                 ← Forma brand, assistant badge, and avatar
  *    <ScrollView>                  ← scrollable content area
  *      <WelcomeCard />             ← personalized welcome hero card
  *      <InstantActions />          ← 2-column shortcut tiles
  *      <RecentQueries />             ← recent conversation list
- *      <SessionControls />         ← Switch Workspace + Log Out
+ *      <SessionControls />         ← Log Out
  *    </ScrollView>
  *    <View (bottom bar)>
  *      <ChatInputBar />            ← floating text input
@@ -31,6 +31,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   Alert,
+  ActivityIndicator,
   View,
   ScrollView,
   StyleSheet,
@@ -56,6 +57,7 @@ import {
 
 import { colors, spacing } from '../theme';
 import { aiAgentService } from '../services/aiAgentService';
+import { clientLogger } from '../services/clientLogger';
 import { storageService } from '../services/storageService';
 import HistoryScreen from './HistoryScreen';
 import RagScreen from './RagScreen';
@@ -76,10 +78,12 @@ export default function HomeScreen({ data, onLogout }) {
 
   // Text currently typed into the chat input bar
   const [chatInput, setChatInput] = useState('');
+  const [isSending, setIsSending] = useState(false);
   const [usePdfContext, setUsePdfContext] = useState(true);
   const [recentQueries, setRecentQueries] = useState([]);
   const [messages, setMessages] = useState([]);
   const [activeFileId, setActiveFileId] = useState(null);
+  const [uploadedFiles, setUploadedFiles] = useState([]);
   const username = getDisplayName(data) === 'there' ? '' : getDisplayName(data);
   const displayName = getDisplayName(data);
 
@@ -94,11 +98,18 @@ export default function HomeScreen({ data, onLogout }) {
     }
 
     setRecentQueries([]);
+    clientLogger.info('history.recent_queries.load.started');
     storageService.getRecentQueries(username)
       .then((queries) => {
-        if (isMounted) setRecentQueries(queries);
+        if (isMounted) {
+          setRecentQueries(queries);
+          clientLogger.info('history.recent_queries.load.succeeded', {
+            count: queries.length,
+          });
+        }
       })
       .catch((error) => {
+        clientLogger.error('history.recent_queries.load.failed', error);
         Alert.alert(
           'Unable to load recent queries',
           error instanceof Error ? error.message : 'An unexpected error occurred.',
@@ -114,8 +125,19 @@ export default function HomeScreen({ data, onLogout }) {
 
   const handleSend = async () => {
     const prompt = chatInput.trim();
-    if (!prompt) return;
+    if (!prompt || isSending) return;
 
+    const userMessageId = `${Date.now()}-user`;
+    const startedAt = Date.now();
+    clientLogger.info('chat.send.started', {
+      contextEnabled: usePdfContext,
+      hasFileContext: Boolean(activeFileId),
+    });
+    setIsSending(true);
+    setMessages((currentMessages) => [
+      ...currentMessages,
+      { id: userMessageId, role: 'user', text: prompt },
+    ]);
     try {
       const answer = usePdfContext
         ? await aiAgentService.askWithContext(prompt, activeFileId)
@@ -123,16 +145,22 @@ export default function HomeScreen({ data, onLogout }) {
       setChatInput((currentInput) => currentInput === prompt ? '' : currentInput);
       setMessages((currentMessages) => [
         ...currentMessages,
-        { id: `${Date.now()}-user`, role: 'user', text: prompt },
         { id: `${Date.now()}-assistant`, role: 'assistant', text: answer || 'The AI returned an empty response.' },
       ]);
+      clientLogger.info('chat.send.succeeded', {
+        durationMs: Date.now() - startedAt,
+      });
 
       if (username) {
         try {
           await storageService.addRecentQuery(username, prompt, usePdfContext);
           const queries = await storageService.getRecentQueries(username);
           setRecentQueries(queries);
+          clientLogger.info('history.recent_queries.save.succeeded', {
+            count: queries.length,
+          });
         } catch (error) {
+          clientLogger.error('history.recent_queries.save.failed', error);
           Alert.alert(
             'Query completed, but history was not saved',
             error instanceof Error ? error.message : 'An unexpected error occurred.',
@@ -141,10 +169,18 @@ export default function HomeScreen({ data, onLogout }) {
       }
 
     } catch (error) {
+      setMessages((currentMessages) =>
+        currentMessages.filter((message) => message.id !== userMessageId),
+      );
+      clientLogger.error('chat.send.failed', error, {
+        durationMs: Date.now() - startedAt,
+      });
       Alert.alert(
         'Unable to send message',
         error instanceof Error ? error.message : 'An unexpected error occurred.',
       );
+    } finally {
+      setIsSending(false);
     }
   };
 
@@ -163,7 +199,7 @@ export default function HomeScreen({ data, onLogout }) {
   };
 
   const handleActionPress = (actionId) => {
-    setActiveTab(actionId === 'architecture' ? 'knowledge' : 'chat');
+    setActiveTab(actionId === 'knowledge' ? 'knowledge' : 'chat');
   };
 
   const handleStartContextChat = (prompt) => {
@@ -195,14 +231,19 @@ export default function HomeScreen({ data, onLogout }) {
               <View style={styles.conversation}>
                 <View style={styles.conversationHeader}>
                   <View>
-                    <Text style={styles.conversationEyebrow}>JOSHVA AI</Text>
+                    <Text style={styles.conversationEyebrow}>FORMA AI</Text>
                     <Text style={styles.conversationTitle}>Your conversation</Text>
                   </View>
                   <TouchableOpacity
-                    style={styles.newChatButton}
-                    onPress={() => setMessages([])}
+                    style={[styles.newChatButton, isSending && styles.disabledAction]}
+                    onPress={() => {
+                      setMessages([]);
+                      setChatInput('');
+                    }}
+                    disabled={isSending}
                     accessibilityRole="button"
                     accessibilityLabel="Start a new chat"
+                    accessibilityState={{ disabled: isSending }}
                   >
                     <MaterialIcons name="add" size={18} color={colors.primary} />
                     <Text style={styles.newChatText}>New chat</Text>
@@ -219,7 +260,7 @@ export default function HomeScreen({ data, onLogout }) {
                     {message.role === 'assistant' && (
                       <View style={styles.messageBrand}>
                         <MaterialIcons name="auto-awesome" size={15} color={colors.primary} />
-                        <Text style={styles.messageBrandText}>JOSHVA AI</Text>
+                        <Text style={styles.messageBrandText}>FORMA AI</Text>
                       </View>
                     )}
                     <Text
@@ -232,13 +273,19 @@ export default function HomeScreen({ data, onLogout }) {
                     </Text>
                   </View>
                 ))}
+                {isSending && (
+                  <View style={[styles.messageBubble, styles.assistantMessage, styles.typingBubble]}>
+                    <ActivityIndicator size="small" color={colors.primary} />
+                    <Text style={styles.typingText}>Forma is thinking...</Text>
+                  </View>
+                )}
               </View>
             ) : (
               <>
                 <WelcomeCard
                   userName={displayName}
-                  onDailyAction={() => {
-                    setChatInput('What did JOSHVA do today?');
+                  onPrimaryAction={() => {
+                    setChatInput('What can you help me with?');
                   }}
                 />
                 <InstantActions onActionPress={handleActionPress} />
@@ -253,8 +300,15 @@ export default function HomeScreen({ data, onLogout }) {
         ) : activeTab === 'knowledge' ? (
           <RagScreen
             useContext={usePdfContext}
+            uploadedFiles={uploadedFiles}
             onStartChat={handleStartContextChat}
-            onFileUploaded={(file) => setActiveFileId(file.fileId || null)}
+            onFileUploaded={(file) => {
+              setActiveFileId(file.fileId || null);
+              setUploadedFiles((files) => [
+                { name: file.fileName, fileId: file.fileId },
+                ...files.filter((item) => item.fileId !== file.fileId),
+              ]);
+            }}
           />
         ) : activeTab === 'history' ? (
           <HistoryScreen
@@ -274,13 +328,7 @@ export default function HomeScreen({ data, onLogout }) {
               <Text style={styles.profileName}>{displayName}</Text>
               <Text style={styles.profileCaption}>Your Forma account</Text>
             </View>
-            <SessionControls
-              onSwitchWorkspace={() => Alert.alert(
-                'Workspaces',
-                'Workspace switching is not available yet.',
-              )}
-              onLogout={onLogout}
-            />
+            <SessionControls onLogout={onLogout} />
           </ScrollView>
         )}
 
@@ -290,6 +338,7 @@ export default function HomeScreen({ data, onLogout }) {
               value={chatInput}
               onChangeText={setChatInput}
               onSend={handleSend}
+              isSending={isSending}
               useContext={usePdfContext}
               onToggleContext={() => setUsePdfContext((enabled) => !enabled)}
             />
@@ -348,6 +397,9 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: colors.surfaceContainerLow,
   },
+  disabledAction: {
+    opacity: 0.5,
+  },
   newChatText: { color: colors.primary, fontSize: 12, fontWeight: '700' },
   messageBubble: {
     maxWidth: '92%',
@@ -365,6 +417,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceContainerLowest,
     borderBottomLeftRadius: 5,
   },
+  typingBubble: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  typingText: { color: colors.onSurfaceVariant, fontSize: 13 },
   messageBrand: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   messageBrandText: {
     color: colors.primary,

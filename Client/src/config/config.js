@@ -1,4 +1,7 @@
-const HOST = 'http://192.168.1.11';
+import { Platform } from 'react-native';
+
+const DEFAULT_HOST = Platform.OS === 'android' ? 'http://10.0.2.2' : 'http://localhost';
+const HOST = (process.env.EXPO_PUBLIC_API_HOST || DEFAULT_HOST).replace(/\/+$/, '');
 const REALM = 'forma_realm';
 
 export const CONFIG = {

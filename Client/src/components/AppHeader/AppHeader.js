@@ -18,23 +18,19 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { colors } from '../../theme';
 
-// ─── Online status pill ───────────────────────────────────────────────────────
-// Figma: bg #EFF4FF, padding 4px 10px, gap 6px, border-radius 9999
-// Shadow: 0px 2px 8px rgba(0,0,0,0.02)
-function OnlineBadge() {
+// ─── Product badge ────────────────────────────────────────────────────────────
+function ProductBadge() {
   return (
-    <View style={styles.onlineBadge}>
-      {/* Dot: 8×8, bg #006947 */}
-      <View style={styles.onlineDot} />
-      {/* Text: 11px / 600 / #006947 */}
-      <Text style={styles.onlineText}>online</Text>
+    <View style={styles.assistantBadge}>
+      <MaterialIcons name="auto-awesome" size={13} color={colors.primary} />
+      <Text style={styles.assistantBadgeText}>AI assistant</Text>
     </View>
   );
 }
 
 // ─── Left brand section ───────────────────────────────────────────────────────
 // Logo box: 36×36, bg #0056C6, border-radius 12, shadow
-// "JOSHVA" text: 18px / 800 / #0B1C30, letter-spacing -0.45
+// "Forma" text: 18px / 800 / #0B1C30, letter-spacing -0.45
 // "AI" pill: bg #DCE9FF, padding 2px 6px, border-radius 9999
 function BrandLogo() {
   return (
@@ -47,7 +43,7 @@ function BrandLogo() {
       {/* Name + AI pill */}
       <View style={styles.nameCol}>
         <View style={styles.nameRow}>
-          <Text style={styles.appName}>JOSHVA</Text>
+          <Text style={styles.appName}>Forma</Text>
           <View style={styles.aiPill}>
             {/* Text: 10px / 700 / #0056C6, letter-spacing 1 */}
             <Text style={styles.aiPillText}>AI</Text>
@@ -83,9 +79,9 @@ export default function AppHeader({ onAvatarPress }) {
     <View style={styles.header}>
       <BrandLogo />
 
-      {/* Right: online badge + avatar */}
+      {/* Right: assistant badge + avatar */}
       <View style={styles.rightRow}>
-        <OnlineBadge />
+        <ProductBadge />
         <AvatarButton onPress={onAvatarPress} />
       </View>
     </View>
@@ -167,8 +163,8 @@ const styles = StyleSheet.create({
     gap: 8,                     // Figma gap: 8px
   },
 
-  // Online badge ────────────────────────────────────────
-  onlineBadge: {
+  // Product badge ───────────────────────────────────────
+  assistantBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,                     // Figma gap: 6px
@@ -182,18 +178,12 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 1,
   },
-  onlineDot: {
-    width: 8,                   // Figma: 8×8
-    height: 8,
-    borderRadius: 9999,
-    backgroundColor: colors.tertiary,  // #006947
-  },
-  onlineText: {
+  assistantBadgeText: {
     fontFamily: 'Plus Jakarta Sans',
     fontSize: 11,               // Figma: 11px
     lineHeight: 14,
     fontWeight: '600',
-    color: colors.tertiary,     // #006947
+    color: colors.primary,
   },
 
   // Avatar ──────────────────────────────────────────────

@@ -11,6 +11,7 @@ import {
 import { MaterialIcons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import { colors, spacing } from '../theme';
+import { clientLogger } from '../services/clientLogger';
 import { fileUploadService } from '../services/fileUploadService';
 
 const SUGGESTIONS = [
@@ -19,10 +20,14 @@ const SUGGESTIONS = [
   'Explain this in simple terms',
 ];
 
-export default function RagScreen({ useContext, onStartChat, onFileUploaded }) {
+export default function RagScreen({
+  useContext,
+  onStartChat,
+  onFileUploaded,
+  uploadedFiles = [],
+}) {
   const [selectedFile, setSelectedFile] = useState(null);
   const [uploading, setUploading] = useState(false);
-  const [uploadedFiles, setUploadedFiles] = useState([]);
 
   const handleSelectFile = async () => {
     try {
@@ -30,8 +35,18 @@ export default function RagScreen({ useContext, onStartChat, onFileUploaded }) {
         type: 'application/pdf',
         copyToCacheDirectory: true,
       });
-      if (!result.canceled) setSelectedFile(result.assets[0]);
+      if (!result.canceled) {
+        const file = result.assets[0];
+        setSelectedFile(file);
+        clientLogger.info('document_picker.selection.succeeded', {
+          fileSizeBytes: Number.isFinite(file.size) ? file.size : undefined,
+          mimeType: file.mimeType || 'unknown',
+        });
+      } else {
+        clientLogger.info('document_picker.selection.cancelled');
+      }
     } catch (error) {
+      clientLogger.error('document_picker.selection.failed', error);
       Alert.alert(
         'Unable to select file',
         error instanceof Error ? error.message : 'An unexpected error occurred.',
@@ -45,13 +60,16 @@ export default function RagScreen({ useContext, onStartChat, onFileUploaded }) {
     setUploading(true);
     try {
       const uploaded = await fileUploadService.upload(selectedFile);
-      onFileUploaded?.(uploaded);
-      setUploadedFiles((files) => [
-        { name: uploaded.fileName || selectedFile.name, fileId: uploaded.fileId },
-        ...files,
-      ]);
+      onFileUploaded?.({
+        ...uploaded,
+        fileName: uploaded.fileName || selectedFile.name,
+      });
+      clientLogger.info('file_upload.ui.succeeded', {
+        hasFileId: Boolean(uploaded.fileId),
+      });
       setSelectedFile(null);
     } catch (error) {
+      clientLogger.error('file_upload.ui.failed', error);
       Alert.alert(
         'File upload failed',
         error instanceof Error ? error.message : 'An unexpected error occurred.',
@@ -71,7 +89,7 @@ export default function RagScreen({ useContext, onStartChat, onFileUploaded }) {
         <Text style={styles.eyebrow}>KNOWLEDGE ASSISTANT</Text>
         <Text style={styles.title}>Ask with context</Text>
         <Text style={styles.subtitle}>
-          Get answers using the knowledge connected to JOSHVA.
+          Ask questions using Forma's reference material or an uploaded PDF.
         </Text>
       </View>
 
@@ -81,8 +99,8 @@ export default function RagScreen({ useContext, onStartChat, onFileUploaded }) {
         </View>
         <Text style={styles.heroTitle}>Ground your questions in knowledge</Text>
         <Text style={styles.heroText}>
-          Context-aware chat sends your prompt to the knowledge-assisted AI service.
-          Available source material depends on your connected knowledge sources.
+          Ask questions using Forma's reference material or an uploaded PDF. Context mode
+          includes that information when generating an answer.
         </Text>
         <View style={styles.statusRow}>
           <View style={[styles.statusDot, useContext && styles.statusDotOn]} />
@@ -92,7 +110,7 @@ export default function RagScreen({ useContext, onStartChat, onFileUploaded }) {
         </View>
         <TouchableOpacity
           style={styles.primaryButton}
-          onPress={onStartChat}
+          onPress={() => onStartChat?.()}
           activeOpacity={0.85}
           accessibilityRole="button"
         >
@@ -154,7 +172,7 @@ export default function RagScreen({ useContext, onStartChat, onFileUploaded }) {
               <View key={`${file.name}-${index}`} style={styles.uploadedFile}>
                 <MaterialIcons name="task-alt" size={18} color={colors.tertiary} />
                 <Text style={styles.uploadedFileName} numberOfLines={1}>{file.name}</Text>
-                <Text style={styles.uploadedStatus}>Added</Text>
+                <Text style={styles.uploadedStatus}>Uploaded</Text>
               </View>
             ))}
           </View>

@@ -1,13 +1,10 @@
 /**
  * SessionControls.js
  *
- * "Switch Workspace" and "Log Out" buttons.
+ * Sign-out control for the profile screen.
  *
  * Figma specs:
  *  - Outer wrapper: padding-top 8px, gap 8px
- *  - Switch Workspace: height 48, bg #DCE9FF, border-radius 12, gap 8
- *    - Icon: swap_horiz, color #0B1C30, 15×12
- *    - Text: 14px / 600 / #0B1C30, centered
  *  - Log Out: height 48, bg #FFDAD6, border-radius 12, gap 8
  *    - Shadow: 0 1px 2px rgba(0,0,0,0.05)
  *    - Icon: logout, color #93000A, 13.5×13.5
@@ -19,7 +16,6 @@
  *    - Confirm btn: bg #BA1A1A, border-radius 8, 9px label white
  *
  * Props:
- *  - onSwitchWorkspace  (function)
  *  - onLogout           (function)
  */
 
@@ -48,7 +44,7 @@ function LogoutConfirmBar({ onConfirm, onCancel }) {
 }
 
 // ─── Exported component ───────────────────────────────────────────────────────
-export default function SessionControls({ onSwitchWorkspace, onLogout }) {
+export default function SessionControls({ onLogout }) {
   const [showConfirm, setShowConfirm] = useState(false);
 
   const handleLogoutPress  = () => setShowConfirm(true);
@@ -58,18 +54,6 @@ export default function SessionControls({ onSwitchWorkspace, onLogout }) {
   return (
     // Figma: padding-top 8, gap 8 inside outer section wrapper
     <View style={styles.section}>
-      {/* ── Switch Workspace ─────────────────────────── */}
-      {/* Figma: flex-row, center, gap 8, height 48, bg #DCE9FF, border-radius 12 */}
-      <TouchableOpacity
-        style={styles.switchBtn}
-        onPress={onSwitchWorkspace}
-        activeOpacity={0.85}
-      >
-        {/* Icon: swap_horiz, 15×12, color #0B1C30 */}
-        <MaterialIcons name="swap-horiz" size={18} color="#0B1C30" />
-        <Text style={styles.switchText}>Switch Workspace</Text>
-      </TouchableOpacity>
-
       {/* ── Log Out (with confirm) ────────────────────── */}
       <View>
         {/* Figma: flex-row, center, gap 8, height 48, bg #FFDAD6, border-radius 12, shadow */}
@@ -100,25 +84,6 @@ const styles = StyleSheet.create({
   section: {
     paddingTop: 8,               // Figma outer: padding-top 8
     gap: 8,
-  },
-
-  // Switch Workspace ───────────────────────────────────
-  switchBtn: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 8,
-    height: 48,                  // Figma: height 48
-    backgroundColor: colors.surfaceContainerHigh, // #DCE9FF
-    borderRadius: 12,
-  },
-  switchText: {
-    fontFamily: 'Plus Jakarta Sans',
-    fontSize: 14,                // Figma: 14px / 600 / #0B1C30
-    lineHeight: 20,
-    fontWeight: '600',
-    color: '#0B1C30',
-    textAlign: 'center',
   },
 
   // Log Out button ─────────────────────────────────────

@@ -31,15 +31,15 @@ export const DEFAULT_ACTIONS = [
     id: 'ask',
     iconName: 'volunteer-activism',  // MaterialIcons name
     iconColor: colors.tertiary,      // #006947
-    title: 'Ask JOSHVA $',
-    subtitle: 'results might vary',
+    title: 'Ask a question',
+    subtitle: 'Get help from Forma AI',
   },
   {
-    id: 'architecture',
+    id: 'knowledge',
     iconName: 'hub',                 // MaterialIcons name
     iconColor: colors.primary,       // #0056C6
-    title: 'Core architecture',
-    subtitle: 'How JOSHVA runs',
+    title: 'Ask with a PDF',
+    subtitle: 'Add a document for context',
   },
 ];
 

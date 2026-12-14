@@ -3,6 +3,8 @@ package com.forma.microservice.commonaiagent.integration.aiagentaddcontext;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
@@ -14,6 +16,8 @@ import com.forma.microservice.commonaiagent.integration.aiagentfileingestion.AiA
 
 @Service
 public class AiAgentAddContextService {
+
+    private static final Logger log = LoggerFactory.getLogger(AiAgentAddContextService.class);
 
     private final ChatClient chatClient;
     private final VectorStore vectorStore;
@@ -37,6 +41,8 @@ public class AiAgentAddContextService {
                 ingestionService.ensureIngested(fileId, userId);
         }
 
+        log.info("Starting context-aware AI request; fileScoped={}", fileId != null && !fileId.isBlank());
+
         // Perform similarity search in pgvector
         FilterExpressionBuilder filterBuilder = new FilterExpressionBuilder();
         org.springframework.ai.vectorstore.filter.FilterExpressionBuilder.Op filter;
@@ -54,18 +60,13 @@ public class AiAgentAddContextService {
                 .topK(3)
                 .filterExpression(filter.build())
                 .build();
-                System.out.println("SerchRequest-----------> "+searchRequest);
-
         List<Document> similarDocuments = vectorStore.similaritySearch(searchRequest);
-
-        System.out.println(similarDocuments);
+        log.info("Context search completed; retrievedDocuments={}", similarDocuments.size());
 
         // Extract and combine the context text from the documents
         String context = similarDocuments.stream()
                 .map(Document::getText)
                 .collect(Collectors.joining("\n\n"));
-
-                System.out.println("Context---------------> "+context);
 
         // construct a strict system prompt to prevent hallucination
         String systemPrompt = """
@@ -78,7 +79,7 @@ public class AiAgentAddContextService {
                 {context}
                 """;
 
-        // send the augmented prompt to your local llm model
+        // Send the augmented prompt to the configured chat model.
         return chatClient.prompt()
                 .system(sp -> sp.text(systemPrompt).param("context", context))
                 .user(userQuery)
@@ -87,6 +88,7 @@ public class AiAgentAddContextService {
     }
 
     public String askDirectly(String userQuery) {
+        log.info("Starting direct AI request");
         return chatClient.prompt()
                 .user(userQuery)
                 .call()

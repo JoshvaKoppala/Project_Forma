@@ -96,6 +96,12 @@ On startup, `AiAgentRagFileIngestionService` reads the bundled `LowBackPain.pdf`
 
 Each service's `application.properties` points to `http://localhost:8888` and requests `forma` configuration with service-specific profiles. The Config Server itself reads from the Git URL in `Server/commoncloudconfig/src/main/resources/application.properties`.
 
+## Logging
+
+The services use Spring Boot's SLF4J/Logback logging, which writes application logs to the console by default. Application events include upload outcomes, Kafka event delivery, document-ingestion progress, and AI retrieval counts. Prompts, retrieved document text, file names, and user identifiers are intentionally excluded from application log messages.
+
+Set logger levels with Spring Boot properties such as `logging.level.com.forma.microservice=DEBUG`; these can be supplied through the service configuration or the Config Server. Avoid enabling verbose framework or request-body logging in production unless sensitive data is properly protected.
+
 Start local containers with `docker compose up -d`, then start the Eureka registry and Config Server before the services that depend on them. Start the API Gateway after the application services have registered with Eureka. Full commands and mobile startup instructions are in the [project README](../README.md).
 
 ## Current limitations and operational notes

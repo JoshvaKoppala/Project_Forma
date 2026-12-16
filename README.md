@@ -89,6 +89,10 @@ The client defaults to `http://10.0.2.2` on the Android emulator and `http://loc
 
 The mobile app uses the public Keycloak client. Never put a client secret in the mobile application. OAuth identity providers such as Google or GitHub require separate credentials in Keycloak and are not configured in this repository.
 
+## Workout exercise library
+
+The Workout tab loads exercises and 180p GIF media at runtime from the unauthenticated [ExerciseDB V1 free API](https://docs.ascendapi.com/products/edb-v1/overview). Results remain in screen state and are not persisted locally. The API's [caching guidance](https://docs.ascendapi.com/guides/caching) restricts caching unless the current plan permits it. The RapidAPI tier requires a secret key and must not be called directly from the mobile app.
+
 ## Tests
 
 Run tests for an individual service with its Maven wrapper, for example:

@@ -4,14 +4,14 @@
  * The bottom tab navigation bar shown on all main screens.
  *
  * Tabs:
- *   Chat  |  Knowledge  |  History  |  Profile
+ *   Home  |  Workout  |  AI  |  Profile
  *
  * The active tab is highlighted with the primary blue color.
  * All other tabs are shown in a muted grey.
  *
  * Props:
  *  - activeTab    (string)   – which tab is currently selected:
- *                              'chat' | 'knowledge' | 'history' | 'profile'
+ *                              'home' | 'workout' | 'ai' | 'profile'
  *  - onTabPress   (function) – called with the tab key (string) when tapped
  */
 
@@ -22,10 +22,10 @@ import { MaterialIcons, Feather } from '@expo/vector-icons';
 
 // ─── Tab configuration ────────────────────────────────────────────────────────
 const TABS = [
-  { key: 'chat',      icon: 'chat-bubble-outline',  lib: MaterialIcons, label: 'Chat'      },
-  { key: 'knowledge', icon: 'book-open',            lib: Feather,       label: 'Knowledge' },
-  { key: 'history',   icon: 'clock',                lib: Feather,       label: 'History'   },
-  { key: 'profile',   icon: 'user',                 lib: Feather,       label: 'Profile'   },
+  { key: 'home',     icon: 'home',             lib: MaterialIcons, label: 'Home'    },
+  { key: 'workout',  icon: 'fitness-center',    lib: MaterialIcons, label: 'Workout' },
+  { key: 'ai',       icon: 'auto-awesome',      lib: MaterialIcons, label: 'AI'      },
+  { key: 'profile',  icon: 'user',              lib: Feather,       label: 'Profile' },
 ];
 
 // ─── Single tab button ────────────────────────────────────────────────────────
@@ -54,7 +54,7 @@ function TabItem({ tabKey, icon: IconComponent, iconName, label, isActive, onPre
 }
 
 // ─── Main exported component ───────────────────────────────────────────────────
-export default function BottomNavBar({ activeTab = 'chat', onTabPress }) {
+export default function BottomNavBar({ activeTab = 'home', onTabPress }) {
   return (
     <View style={styles.navbar}>
       {TABS.map((tab) => (

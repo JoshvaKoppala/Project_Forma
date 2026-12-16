@@ -12,14 +12,11 @@
  *  <SafeAreaView>                  ← handles notch / status-bar insets
  *    <AppHeader />                 ← Forma brand, assistant badge, and avatar
  *    <ScrollView>                  ← scrollable content area
- *      <WelcomeCard />             ← personalized welcome hero card
- *      <InstantActions />          ← 2-column shortcut tiles
- *      <RecentQueries />             ← recent conversation list
- *      <SessionControls />         ← Log Out
+ *      <WorkoutDashboardScreen />  ← workout-first home dashboard
  *    </ScrollView>
  *    <View (bottom bar)>
  *      <ChatInputBar />            ← floating text input
- *      <BottomNavBar />            ← Chat / Knowledge / History / Profile tabs
+ *      <BottomNavBar />            ← Home / Workout / AI / Profile tabs
  *    </View>
  *  </SafeAreaView>
  *
@@ -61,6 +58,8 @@ import { clientLogger } from '../services/clientLogger';
 import { storageService } from '../services/storageService';
 import HistoryScreen from './HistoryScreen';
 import RagScreen from './RagScreen';
+import ExerciseLibraryScreen from './ExerciseLibraryScreen';
+import WorkoutDashboardScreen from './WorkoutDashboardScreen';
 
 function getDisplayName(data) {
   if (typeof data === 'string') return data.trim() || 'there';
@@ -73,8 +72,9 @@ function getDisplayName(data) {
 
 // ─── Main Screen ──────────────────────────────────────────────────────────────
 export default function HomeScreen({ data, onLogout }) {
-  // Which bottom tab is active ('chat' | 'knowledge' | 'history' | 'profile')
-  const [activeTab, setActiveTab] = useState('chat');
+  // Which bottom tab and AI subview are active.
+  const [activeTab, setActiveTab] = useState('home');
+  const [aiView, setAiView] = useState('chat');
 
   // Text currently typed into the chat input bar
   const [chatInput, setChatInput] = useState('');
@@ -189,24 +189,28 @@ export default function HomeScreen({ data, onLogout }) {
     const query = recentQueries.find((item) => item.id === queryId);
     if (!query) return;
     setChatInput(query.title);
-    setActiveTab('chat');
+    setAiView('chat');
+    setActiveTab('ai');
   };
 
   const handleSelectHistoryPrompt = (prompt) => {
     setChatInput(prompt);
     setMessages([]);
-    setActiveTab('chat');
+    setAiView('chat');
+    setActiveTab('ai');
   };
 
   const handleActionPress = (actionId) => {
-    setActiveTab(actionId === 'knowledge' ? 'knowledge' : 'chat');
+    setAiView(actionId === 'knowledge' ? 'knowledge' : 'chat');
+    setActiveTab('ai');
   };
 
   const handleStartContextChat = (prompt) => {
     setUsePdfContext(true);
     setChatInput(prompt || '');
     setMessages([]);
-    setActiveTab('chat');
+    setAiView('chat');
+    setActiveTab('ai');
   };
 
   // ── Render ──────────────────────────────────────────────────────────────────
@@ -221,7 +225,44 @@ export default function HomeScreen({ data, onLogout }) {
         {/* ── Top bar ── */}
         <AppHeader onAvatarPress={() => setActiveTab('profile')} />
 
-        {activeTab === 'chat' ? (
+        {activeTab === 'home' ? (
+          <WorkoutDashboardScreen
+            userName={displayName}
+            onStartWorkout={() => setActiveTab('workout')}
+            onOpenAI={() => {
+              setAiView('chat');
+              setActiveTab('ai');
+            }}
+          />
+        ) : activeTab === 'workout' ? (
+          <ExerciseLibraryScreen />
+        ) : activeTab === 'ai' ? (
+          <>
+            <View style={styles.aiNavigation}>
+              {[
+                { key: 'chat', label: 'AI chat', icon: 'chat-bubble-outline' },
+                { key: 'knowledge', label: 'Knowledge', icon: 'menu-book' },
+                { key: 'history', label: 'History', icon: 'history' },
+              ].map((item) => (
+                <TouchableOpacity
+                  key={item.key}
+                  style={[styles.aiNavigationItem, aiView === item.key && styles.aiNavigationItemActive]}
+                  onPress={() => setAiView(item.key)}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: aiView === item.key }}
+                >
+                  <MaterialIcons
+                    name={item.icon}
+                    size={16}
+                    color={aiView === item.key ? colors.primary : colors.onSurfaceVariant}
+                  />
+                  <Text style={[styles.aiNavigationLabel, aiView === item.key && styles.aiNavigationLabelActive]}>
+                    {item.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            {aiView === 'chat' ? (
           <ScrollView
             style={styles.scroll}
             contentContainerStyle={styles.scrollContent}
@@ -291,13 +332,13 @@ export default function HomeScreen({ data, onLogout }) {
                 <InstantActions onActionPress={handleActionPress} />
                 <RecentQueries
                   queries={recentQueries.slice(0, 3)}
-                  onViewHistory={() => setActiveTab('history')}
+                  onViewHistory={() => setAiView('history')}
                   onQueryPress={handleQueryPress}
                 />
               </>
             )}
           </ScrollView>
-        ) : activeTab === 'knowledge' ? (
+            ) : aiView === 'knowledge' ? (
           <RagScreen
             useContext={usePdfContext}
             uploadedFiles={uploadedFiles}
@@ -310,11 +351,13 @@ export default function HomeScreen({ data, onLogout }) {
               ]);
             }}
           />
-        ) : activeTab === 'history' ? (
+            ) : (
           <HistoryScreen
             queries={recentQueries}
             onSelectQuery={handleSelectHistoryPrompt}
           />
+            )}
+          </>
         ) : (
           <ScrollView
             style={styles.scroll}
@@ -333,7 +376,7 @@ export default function HomeScreen({ data, onLogout }) {
         )}
 
         <View style={styles.bottomBar}>
-          {activeTab === 'chat' && (
+          {activeTab === 'ai' && aiView === 'chat' && (
             <ChatInputBar
               value={chatInput}
               onChangeText={setChatInput}
@@ -360,6 +403,35 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
 
+  aiNavigation: {
+    minHeight: 48,
+    paddingHorizontal: spacing.gutter,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.surface,
+  },
+  aiNavigationItem: {
+    flex: 1,
+    minHeight: 36,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    borderRadius: 10,
+  },
+  aiNavigationItemActive: {
+    backgroundColor: colors.surfaceContainerLow,
+  },
+  aiNavigationLabel: {
+    color: colors.onSurfaceVariant,
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  aiNavigationLabelActive: {
+    color: colors.primary,
+    fontWeight: '700',
+  },
   scroll: {
     flex: 1,
   },
